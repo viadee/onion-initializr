@@ -297,8 +297,8 @@ importers:
         specifier: 0.13.1
         version: 0.13.1
       '@playwright/test':
-        specifier: 1.54.2
-        version: 1.54.2
+        specifier: 1.65.2
+        version: 1.65.2
       '@types/adm-zip':
         specifier: 0.5.7
         version: 0.5.7
@@ -325,7 +325,7 @@ importers:
         version: 8.36.0(eslint@9.32.0(jiti@2.4.2)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       '@vitest/browser-playwright':
         specifier: ^5.0.5
-        version: 5.0.5(playwright@1.54.2)(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))(vitest@5.0.5)
+        version: 5.0.5(playwright@1.65.2)(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))(vitest@5.0.5)
       '@web/test-runner':
         specifier: 0.20.2
         version: 0.20.2(supports-color@8.1.1)
@@ -345,8 +345,8 @@ importers:
         specifier: 16.3.0
         version: 16.3.0
       playwright:
-        specifier: 1.54.2
-        version: 1.54.2
+        specifier: 1.65.2
+        version: 1.65.2
       prettier:
         specifier: 3.6.2
         version: 3.6.2
@@ -2918,6 +2918,11 @@ packages:
   '@playwright/test@1.54.2':
     resolution: {integrity: sha512-A+znathYxPf+72riFd1r1ovOLqsIIB0jKIoPjyK2kqEIe30/6jF6BC7QNluHuwUmsD2tv1XZVugN8GqfTMOxsA==}
     engines: {node: '>=18'}
+    hasBin: true
+
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
+    engines: {node: '>=20'}
     hasBin: true
 
   '@polka/url@1.0.0-next.29':
@@ -7012,9 +7017,19 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   playwright@1.54.2:
     resolution: {integrity: sha512-Hu/BMoA1NAdRUuulyvQC0pEqZ4vQbGfn8f7wPXcnqQmM+zct9UliKxsIkLNmz/ku7LElUNqmaiv1TG/aL5ACsw==}
     engines: {node: '>=18'}
+    hasBin: true
+
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+    engines: {node: '>=20'}
     hasBin: true
 
   pngjs@7.0.0:
@@ -11350,6 +11365,10 @@ snapshots:
     dependencies:
       playwright: 1.54.2
 
+  '@playwright/test@1.65.2':
+    dependencies:
+      playwright: 1.65.2
+
   '@polka/url@1.0.0-next.29': {}
 
   '@puppeteer/browsers@2.10.13(supports-color@8.1.1)':
@@ -12458,6 +12477,19 @@ snapshots:
       '@vitest/browser': 5.0.5(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))(vitest@5.0.5)
       '@vitest/mocker': 5.0.5(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))
       playwright: 1.54.2
+      tinyrainbow: 3.2.0
+      vitest: 5.0.5(@types/node@20.0.0)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(jsdom@20.0.3(supports-color@8.1.1))(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+
+  '@vitest/browser-playwright@5.0.5(playwright@1.65.2)(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))(vitest@5.0.5)':
+    dependencies:
+      '@vitest/browser': 5.0.5(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))(vitest@5.0.5)
+      '@vitest/mocker': 5.0.5(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))
+      playwright: 1.65.2
       tinyrainbow: 3.2.0
       vitest: 5.0.5(@types/node@20.0.0)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(jsdom@20.0.3(supports-color@8.1.1))(vite@8.1.5(@types/node@20.0.0)(esbuild@0.28.2)(jiti@2.4.2)(less@4.4.2)(sass-embedded@1.93.3)(sass@1.101.0)(terser@5.44.1)(yaml@2.9.0))
     transitivePeerDependencies:
@@ -16346,11 +16378,17 @@ snapshots:
 
   playwright-core@1.54.2: {}
 
+  playwright-core@1.65.2: {}
+
   playwright@1.54.2:
     dependencies:
       playwright-core: 1.54.2
     optionalDependencies:
       fsevents: 2.3.2
+
+  playwright@1.65.2:
+    dependencies:
+      playwright-core: 1.65.2
 
   pngjs@7.0.0: {}
 
