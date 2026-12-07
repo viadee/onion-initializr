@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { exec } from 'child_process';
+import { exec, execFile, spawn, type ChildProcess } from 'child_process';
 import { promisify } from 'util';
 import AdmZip from 'adm-zip';
 
@@ -27,36 +27,49 @@ class ProjectRunner {
   }
 
   //Starts the generated project using the specified command in its directory and watches the process output
-  static startProject(projectPath: string, command: string): Promise<void> {
+  static startProject(
+    projectPath: string,
+    command: string
+  ): Promise<ChildProcess> {
     console.log(`Starting project with command: ${command}`);
 
-    return new Promise<void>((resolve, reject) => {
-      const process = exec(command, {
+    return new Promise<ChildProcess>((resolve, reject) => {
+      const child = spawn(command, {
         cwd: projectPath,
-        timeout: 60000,
+        shell: true,
+        detached: process.platform !== 'win32',
       });
 
       let hasStarted = false;
+      let settled = false;
 
-      const cleanup = () => {
+      const cleanup = async () => {
         clearTimeout(startupTimeout);
-        process.kill();
+        if (child.pid !== undefined) {
+          await ProjectRunner.stopProject(child);
+        }
       };
 
       const handleSuccess = () => {
         if (!hasStarted) {
           hasStarted = true;
           setTimeout(() => {
-            cleanup();
-            resolve();
+            if (!settled) {
+              settled = true;
+              clearTimeout(startupTimeout);
+              resolve(child);
+            }
           }, 2000);
         }
       };
 
       const handleError = (message: string) => {
-        if (!hasStarted) {
-          cleanup();
-          reject(new Error(message));
+        if (!hasStarted && !settled) {
+          settled = true;
+          cleanup().then(
+            () => reject(new Error(message)),
+            error => reject(error)
+          );
         }
       };
 
@@ -65,7 +78,8 @@ class ProjectRunner {
       }, 45000);
 
       // Listen for startup messages in the project's standard output.
-      process.stdout?.on('data', (data: string) => {
+      child.stdout?.setEncoding('utf8');
+      child.stdout?.on('data', (data: string) => {
         console.log('Project stdout:', data);
         if (ProjectRunner.isStartupMessage(data)) {
           handleSuccess();
@@ -73,7 +87,8 @@ class ProjectRunner {
       });
 
       // Listen for error messages in the project's standard error output.
-      process.stderr?.on('data', (data: string) => {
+      child.stderr?.setEncoding('utf8');
+      child.stderr?.on('data', (data: string) => {
         console.log('Project stderr:', data);
         if (ProjectRunner.isErrorMessage(data)) {
           handleError(`Project startup failed: ${data}`);
@@ -81,20 +96,66 @@ class ProjectRunner {
       });
 
       // Handle process exit and error events to ensure proper cleanup and resolution of the promise.
-      process.on('exit', code => {
+      child.on('exit', code => {
         clearTimeout(startupTimeout);
-        if (!hasStarted && code !== 0) {
-          reject(new Error(`Project exited with code ${code}`));
-        } else if (hasStarted) {
-          resolve();
+        if (!hasStarted && !settled) {
+          settled = true;
+          reject(new Error(`Project exited before startup with code ${code}`));
+        } else if (hasStarted && !settled) {
+          settled = true;
+          resolve(child);
         }
       });
 
-      process.on('error', error => {
+      child.on('error', error => {
         clearTimeout(startupTimeout);
-        reject(error);
+        if (!settled) {
+          settled = true;
+          reject(error);
+        }
       });
     });
+  }
+
+  //Stops the project process and its child processes, ensuring proper cleanup.
+  static async stopProject(child: ChildProcess): Promise<void> {
+    const pid = child.pid;
+    if (pid === undefined) {
+      throw new Error('Project process has no PID');
+    }
+
+    // Wait for the process to exit or be terminated
+    const exitPromise =
+      child.exitCode !== null || child.signalCode !== null
+        ? Promise.resolve()
+        : new Promise<void>(resolve => child.once('close', () => resolve()));
+
+    // Terminate the process and its child processes
+    if (process.platform === 'win32') {
+      await new Promise<void>((resolve, reject) => {
+        execFile('taskkill', ['/PID', String(pid), '/T', '/F'], error => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      });
+    } else {
+      try {
+        process.kill(-pid, 'SIGTERM');
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !('code' in error) ||
+          error.code !== 'ESRCH'
+        ) {
+          throw error;
+        }
+      }
+    }
+
+    await exitPromise;
   }
 }
 
@@ -122,39 +183,63 @@ test.describe('Project Generation and Execution for Lit, React, and Angular', ()
   });
 
   test('should handle Lit project generation and execution', async () => {
-    // Configure Lit-specific project
-    await selectLitProject(page);
+    let serverProcess: ChildProcess | undefined;
 
-    const downloadPath = await downloadProject(page);
-    const extractPath = extractProject(downloadPath);
+    try {
+      // Configure Lit-specific project
+      await selectLitProject(page);
 
-    verifyLitProject(extractPath);
-    await installDependencies(extractPath);
-    await startAndVerifyReactOrLitProject(extractPath);
+      const downloadPath = await downloadProject(page);
+      const extractPath = extractProject(downloadPath);
+
+      verifyLitProject(extractPath);
+      await installDependencies(extractPath);
+      serverProcess = await startAndVerifyReactOrLitProject(extractPath);
+    } finally {
+      if (serverProcess) {
+        await ProjectRunner.stopProject(serverProcess);
+      }
+    }
   });
 
   test('should handle React project generation and execution', async () => {
-    // Configure React-specific project
-    await selectReactProject(page);
+    let serverProcess: ChildProcess | undefined;
 
-    const downloadPath = await downloadProject(page);
-    const extractPath = extractProject(downloadPath);
+    try {
+      // Configure React-specific project
+      await selectReactProject(page);
 
-    verifyReactProjectStructure(extractPath);
-    await installDependencies(extractPath);
-    await startAndVerifyReactOrLitProject(extractPath);
+      const downloadPath = await downloadProject(page);
+      const extractPath = extractProject(downloadPath);
+
+      verifyReactProjectStructure(extractPath);
+      await installDependencies(extractPath);
+      serverProcess = await startAndVerifyReactOrLitProject(extractPath);
+    } finally {
+      if (serverProcess) {
+        await ProjectRunner.stopProject(serverProcess);
+      }
+    }
   });
 
   test('should handle Angular project generation and execution', async () => {
-    // Configure Angular-specific project
-    await selectAngularProject(page);
+    let serverProcess: ChildProcess | undefined;
 
-    const downloadPath = await downloadProject(page);
-    const extractPath = extractProject(downloadPath);
+    try {
+      // Configure Angular-specific project
+      await selectAngularProject(page);
 
-    verifyAngularProjectStructure(extractPath);
-    await installDependencies(extractPath);
-    await startAndVerifyAngularProject(extractPath);
+      const downloadPath = await downloadProject(page);
+      const extractPath = extractProject(downloadPath);
+
+      verifyAngularProjectStructure(extractPath);
+      await installDependencies(extractPath);
+      serverProcess = await startAndVerifyAngularProject(extractPath);
+    } finally {
+      if (serverProcess) {
+        await ProjectRunner.stopProject(serverProcess);
+      }
+    }
   });
 
   async function configureOnionProject(page: Page) {
@@ -425,12 +510,16 @@ test.describe('Project Generation and Execution for Lit, React, and Angular', ()
   }
 
   //works for both React and Lit projects
-  async function startAndVerifyReactOrLitProject(projectPath: string) {
-    await ProjectRunner.startProject(projectPath, 'npm run dev');
+  async function startAndVerifyReactOrLitProject(
+    projectPath: string
+  ): Promise<ChildProcess> {
+    return ProjectRunner.startProject(projectPath, 'npm run dev');
   }
 
-  async function startAndVerifyAngularProject(projectPath: string) {
+  async function startAndVerifyAngularProject(
+    projectPath: string
+  ): Promise<ChildProcess> {
     // Use a non-default port to avoid clashing with the app under test on 4200
-    await ProjectRunner.startProject(projectPath, 'ng serve --port 4201');
+    return ProjectRunner.startProject(projectPath, 'ng serve --port 4201');
   }
 });
