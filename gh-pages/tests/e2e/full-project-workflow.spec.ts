@@ -159,7 +159,7 @@ class ProjectRunner {
   }
 }
 
-test.describe('Project Generation and Execution for Lit, React, and Angular', () => {
+test.describe('Project Generation and Execution for Lit, React, Angular, and Vue', () => {
   let page: Page;
   let projectName: string;
   let tempDir: string;
@@ -242,6 +242,26 @@ test.describe('Project Generation and Execution for Lit, React, and Angular', ()
     }
   });
 
+  test('should handle Vue project generation and execution', async () => {
+    let serverProcess: ChildProcess | undefined;
+
+    try {
+      // Configure Vue-specific project
+      await selectVueProject(page);
+
+      const downloadPath = await downloadProject(page);
+      const extractPath = extractProject(downloadPath);
+
+      verifyVueProjectStructure(extractPath);
+      await installDependencies(extractPath);
+      serverProcess = await startAndVerifyVueProject(extractPath);
+    } finally {
+      if (serverProcess) {
+        await ProjectRunner.stopProject(serverProcess);
+      }
+    }
+  });
+
   async function configureOnionProject(page: Page) {
     // Navigate to the generator page
     await page.getByRole('button', { name: 'Try Online Now' }).first().click();
@@ -293,6 +313,18 @@ test.describe('Project Generation and Execution for Lit, React, and Angular', ()
       .first();
     await expect(angularButton).toBeVisible({ timeout: 10000 });
     await angularButton.click();
+    await page.waitForTimeout(1000);
+  }
+
+  async function selectVueProject(page: Page) {
+    await configureOnionProject(page);
+
+    // Select Vue framework
+    const vueButton = page
+      .locator('button.framework-btn:has(span:text("vue"))')
+      .first();
+    await expect(vueButton).toBeVisible({ timeout: 10000 });
+    await vueButton.click();
     await page.waitForTimeout(1000);
   }
 
@@ -486,6 +518,29 @@ test.describe('Project Generation and Execution for Lit, React, and Angular', ()
     }
   }
 
+  function verifyVueProjectStructure(projectPath: string) {
+    verifyProjectStructure(projectPath);
+
+    // Verify Vue-specific files
+    const vueFiles = [
+      'src/main.ts',
+      'src/assets/vue.svg',
+      'src/infrastructure/presentation/App.vue',
+      'vite.config.ts',
+    ];
+
+    for (const file of vueFiles) {
+      const filePath = path.join(projectPath, file);
+      expect(fs.existsSync(filePath)).toBeTruthy();
+      expect(fs.statSync(filePath).isFile()).toBeTruthy();
+    }
+
+    const packageJson = JSON.parse(
+      fs.readFileSync(path.join(projectPath, 'package.json'), 'utf-8')
+    ) as { dependencies?: Record<string, string> };
+    expect(packageJson.dependencies).toHaveProperty('vue');
+  }
+
   async function installDependencies(projectPath: string) {
     console.log(`Installing dependencies in ${projectPath}`);
 
@@ -521,5 +576,11 @@ test.describe('Project Generation and Execution for Lit, React, and Angular', ()
   ): Promise<ChildProcess> {
     // Use a non-default port to avoid clashing with the app under test on 4200
     return ProjectRunner.startProject(projectPath, 'ng serve --port 4201');
+  }
+
+  async function startAndVerifyVueProject(
+    projectPath: string
+  ): Promise<ChildProcess> {
+    return ProjectRunner.startProject(projectPath, 'npm run dev');
   }
 });
