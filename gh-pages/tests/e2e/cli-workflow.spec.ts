@@ -337,14 +337,14 @@ test.describe('CLI Workflow E2E Tests', () => {
     // Verify basic onion architecture structure
     const expectedDirs = [
       'src',
-      'src/Domain',
-      'src/domain/Entities',
-      'src/domain/Services',
-      'src/domain/Interfaces',
-      'src/Application',
-      'src/application/Services',
-      'src/Infrastructure',
-      'src/infrastructure/Repositories',
+      'src/domain',
+      'src/domain/entities',
+      'src/domain/services',
+      'src/domain/interfaces',
+      'src/application',
+      'src/application/services',
+      'src/infrastructure',
+      'src/infrastructure/repositories',
     ];
 
     for (const dir of expectedDirs) {
