@@ -159,7 +159,7 @@ class ProjectRunner {
   }
 }
 
-test.describe('Project Generation and Execution for Lit, React, Angular, and Vue', () => {
+test.describe('Project Generation and Execution for Supported Frameworks', () => {
   let page: Page;
   let projectName: string;
   let tempDir: string;
@@ -262,6 +262,15 @@ test.describe('Project Generation and Execution for Lit, React, Angular, and Vue
     }
   });
 
+  test('should generate a Vanilla project', async () => {
+    await selectVanillaProject(page);
+
+    const downloadPath = await downloadProject(page);
+    const extractPath = extractProject(downloadPath);
+
+    verifyVanillaProjectStructure(extractPath);
+  });
+
   async function configureOnionProject(page: Page) {
     // Navigate to the generator page
     await page.getByRole('button', { name: 'Try Online Now' }).first().click();
@@ -336,6 +345,18 @@ test.describe('Project Generation and Execution for Lit, React, Angular, and Vue
       .locator('button.framework-btn:has(span:text("lit"))')
       .first();
     await litButton.click();
+    await page.waitForTimeout(1000);
+  }
+
+  async function selectVanillaProject(page: Page) {
+    await configureOnionProject(page);
+
+    // Select Vanilla framework
+    const vanillaButton = page
+      .locator('button.framework-btn:has(span:text("vanilla"))')
+      .first();
+    await expect(vanillaButton).toBeVisible({ timeout: 10000 });
+    await vanillaButton.click();
     await page.waitForTimeout(1000);
   }
 
@@ -417,7 +438,10 @@ test.describe('Project Generation and Execution for Lit, React, Angular, and Vue
     );
   }
 
-  function verifyProjectStructure(projectPath: string) {
+  function verifyProjectStructure(
+    projectPath: string,
+    requireRunnableScript = true
+  ) {
     // Debug: Log what actually exists in the project
     console.log('📁 Project path:', projectPath);
     console.log('📁 Contents:', fs.readdirSync(projectPath));
@@ -450,10 +474,15 @@ test.describe('Project Generation and Execution for Lit, React, Angular, and Vue
     const packageJsonPath = path.join(projectPath, 'package.json');
     expect(fs.existsSync(packageJsonPath)).toBeTruthy();
 
-    // Verify package.json has required scripts
+    // Verify package.json has required scripts or just a scripts section
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
     expect(packageJson.scripts).toBeDefined();
-    expect(packageJson.scripts.dev || packageJson.scripts.start).toBeDefined();
+
+    if (requireRunnableScript) {
+      expect(
+        packageJson.scripts.dev || packageJson.scripts.start
+      ).toBeDefined();
+    }
   }
 
   async function verifyReactProjectStructure(projectPath: string) {
@@ -539,6 +568,25 @@ test.describe('Project Generation and Execution for Lit, React, Angular, and Vue
       fs.readFileSync(path.join(projectPath, 'package.json'), 'utf-8')
     ) as { dependencies?: Record<string, string> };
     expect(packageJson.dependencies).toHaveProperty('vue');
+  }
+
+  function verifyVanillaProjectStructure(projectPath: string) {
+    verifyProjectStructure(projectPath, false);
+
+    const packageJson = JSON.parse(
+      fs.readFileSync(path.join(projectPath, 'package.json'), 'utf-8')
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const allDependencies = {
+      ...packageJson.dependencies,
+      ...packageJson.devDependencies,
+    };
+    expect(allDependencies).not.toHaveProperty('react');
+    expect(allDependencies).not.toHaveProperty('vue');
+    expect(allDependencies).not.toHaveProperty('@angular/core');
+    expect(allDependencies).not.toHaveProperty('lit');
   }
 
   async function installDependencies(projectPath: string) {
