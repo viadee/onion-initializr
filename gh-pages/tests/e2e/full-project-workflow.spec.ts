@@ -412,12 +412,8 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
     const extractedContents = fs.readdirSync(extractDir);
     expect(extractedContents.length).toBeGreaterThan(0);
 
-    // Debug: Show what was extracted
-    console.log('📦 Extracted contents:', extractedContents);
-
     // Check if package.json exists in the extract directory itself (files extracted directly)
     if (fs.existsSync(path.join(extractDir, 'package.json'))) {
-      console.log('📁 Project files extracted directly to:', extractDir);
       return extractDir;
     }
 
@@ -427,7 +423,6 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
       if (fs.statSync(itemPath).isDirectory()) {
         // Check if this directory contains package.json
         if (fs.existsSync(path.join(itemPath, 'package.json'))) {
-          console.log('📁 Found project directory:', item);
           return itemPath;
         }
       }
@@ -442,30 +437,16 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
     projectPath: string,
     requireRunnableScript = true
   ) {
-    // Debug: Log what actually exists in the project
-    console.log('📁 Project path:', projectPath);
-    console.log('📁 Contents:', fs.readdirSync(projectPath));
-
-    if (fs.existsSync(path.join(projectPath, 'src'))) {
-      console.log(
-        '📁 src contents:',
-        fs.readdirSync(path.join(projectPath, 'src'))
-      );
-    }
-
     // Verify basic onion architecture structure
     const expectedDirs = [
       'src',
-      'src/Domain',
-      'src/Application',
-      'src/Infrastructure',
+      'src/domain',
+      'src/application',
+      'src/infrastructure',
     ];
 
     for (const dir of expectedDirs) {
       const dirPath = path.join(projectPath, dir);
-      console.log(
-        `🔍 Checking directory: ${dirPath} - exists: ${fs.existsSync(dirPath)}`
-      );
       expect(fs.existsSync(dirPath)).toBeTruthy();
       expect(fs.statSync(dirPath).isDirectory()).toBeTruthy();
     }
