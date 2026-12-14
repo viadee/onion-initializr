@@ -11,7 +11,7 @@ export const GENERATED_PROJECT_VERSIONS = {
   angularCli: '^20.3.8',
 
   //ui libraries
-  shadcn: '2.7.0',
+  shadcn: '4.24.1',
 
   // Tailwind
   tailwindcss: '^4.3.3',
