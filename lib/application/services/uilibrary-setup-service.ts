@@ -72,6 +72,10 @@ export class UILibrarySetupService {
       `npm install class-variance-authority@${classVarianceAuthorityVersion} clsx tailwind-merge`,
       folderPath
     );
+    await commandRunner.runCommand(
+      `npm install -D shadcn@${shadcnVersion}`,
+      folderPath
+    );
 
     // Install Tailwind CSS and related packages
     await commandRunner.runCommand(
@@ -94,16 +98,9 @@ export class UILibrarySetupService {
       folderPath
     );
 
-    // ShadCN expects a minimal index.css
+    // ShadCN expects a minimal index.css and components.json configuration
     await this.createIndexCss(folderPath);
-
-    await commandRunner.runCommand(
-      `npx shadcn@${shadcnVersion} init -y --base-color neutral`,
-      folderPath
-    );
-
-    // The shadcn command adds weird css directives to index.css, we don't want -> we overwrite the index.css again
-    await this.createIndexCss(folderPath);
+    await this.createComponentsJson(folderPath);
 
     await commandRunner.runCommand(
       `npx shadcn@${shadcnVersion} add button -y`,
@@ -136,9 +133,23 @@ export class UILibrarySetupService {
     });
   }
 
-  /**
-   * Create PostCSS configuration from template
-   */
+  // Create ShadCN components configuration from template
+  private async createComponentsJson(folderPath: string): Promise<void> {
+    const componentsJsonPath = this.pathService.join(
+      folderPath,
+      'components.json'
+    );
+    const componentsJsonTemplate = await this.fileService.readTemplate(
+      'infrastructure/frameworks/templates/react/shadcn/components.json.hbs'
+    );
+
+    await this.fileService.createFile({
+      filePath: componentsJsonPath,
+      content: componentsJsonTemplate.content,
+    });
+  }
+
+  // Create PostCSS configuration from template
   private async createPostCssConfig(folderPath: string): Promise<void> {
     const postcssConfigPath = this.pathService.join(
       folderPath,
@@ -181,9 +192,7 @@ export class UILibrarySetupService {
     });
   }
 
-  /**
-   * Create Vite configuration from template
-   */
+  //Create Vite configuration from template
   private async createViteConfig(folderPath: string): Promise<void> {
     const viteConfigPath = this.pathService.join(folderPath, 'vite.config.ts');
     const viteTemplate = await this.fileService.readTemplate(
@@ -195,9 +204,7 @@ export class UILibrarySetupService {
     });
   }
 
-  /**
-   * Replace App.tsx with ShadCN-specific version
-   */
+  // Replace App.tsx with ShadCN-specific version
   private async replaceAppWithShadCNVersion(folderPath: string): Promise<void> {
     const appShadcnTemplatePath =
       'infrastructure/frameworks/templates/react/shadcn/App-shadcn.tsx.hbs';
@@ -225,9 +232,7 @@ export class UILibrarySetupService {
     console.log('✓ Replaced App.tsx with ShadCN version');
   }
 
-  /**
-   * Add TypeScript compiler options for path aliases
-   */
+  //Add TypeScript compiler options for path aliases
   async addCompilerOptionsToTsConfig(folderPath: string): Promise<void> {
     // Find the appropriate tsconfig file
     const configPaths = [
@@ -276,9 +281,7 @@ export class UILibrarySetupService {
     }
   }
 
-  /**
-   * Remove JSON comments from content
-   */
+  // Remove JSON comments from content
   private removeJsonComments(content: string): string {
     return content
       .split('\n')
