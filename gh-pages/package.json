@@ -39,7 +39,7 @@
     "@typescript-eslint/eslint-plugin": "8.36.0",
     "@typescript-eslint/parser": "8.36.0",
     "@web/test-runner": "0.20.2",
-    "adm-zip": "0.5.16",
+    "adm-zip": "0.6.1",
     "chai": "5.2.1",
     "eslint": "9.32.0",
     "eslint-plugin-prettier": "5.5.3",
