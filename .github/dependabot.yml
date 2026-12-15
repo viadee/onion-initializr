@@ -10,4 +10,4 @@ updates:
       - '/' # Location of package manifests
       - '/gh-pages/public/lockfiles/*' # include lockfiles of Example projects
     schedule:
-      interval: 'daily' # set temporarily to daily to check if dependabot is working correctly
+      interval: 'weekly'
