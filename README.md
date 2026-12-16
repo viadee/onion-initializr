@@ -169,6 +169,31 @@ AppService constructor uses 'private readonly' injection
 
 ## Development
 
+### Run the end-to-end tests
+
+From the repository root, install the Playwright browser binaries:
+
+```bash
+cd gh-pages
+pnpm run playwright:install
+```
+
+Then run the configured end-to-end tests:
+
+```bash
+pnpm exec playwright test
+```
+
+The full project-generation and execution tests run in Chromium. Firefox and WebKit run the generation smoke tests, which select a framework, download the generated project, and verify its structure. The browser binaries are downloaded to Playwright's local cache; they are not installed by `pnpm install` or committed to the repository.
+
+For a headed generation smoke test in a specific browser:
+
+```bash
+pnpm exec playwright test tests/e2e/project-generation-smoke.spec.ts --project=firefox --headed
+
+pnpm exec playwright test tests/e2e/project-generation-smoke.spec.ts --project=webkit --headed
+```
+
 ### After making changes and want to work on the CLI, run:
 
 ```bash

@@ -74,6 +74,7 @@
   },
   "homepage": "https://github.com/viadee/onion-initializr#readme",
   "scripts": {
-    "start": "ng serve"
+    "start": "ng serve",
+    "playwright:install": "playwright install chromium firefox webkit"
   }
 }
