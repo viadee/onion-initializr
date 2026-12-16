@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "composite": true,
+    "outDir": "./out-tsc/playwright"
+  },
+  "files": ["playwright.config.ts"],
+  "references": []
+}

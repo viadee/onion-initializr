@@ -255,9 +255,9 @@ test.describe('React project generation with ShadCN', () => {
 
     const expectedDirs = [
       'src',
-      'src/Domain',
-      'src/Application',
-      'src/Infrastructure',
+      'src/domain',
+      'src/application',
+      'src/infrastructure',
     ];
 
     for (const dir of expectedDirs) {

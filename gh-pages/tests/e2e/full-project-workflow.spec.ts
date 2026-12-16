@@ -1,10 +1,15 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, type BrowserContext } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { exec, execFile, spawn, type ChildProcess } from 'child_process';
 import { promisify } from 'util';
-import AdmZip from 'adm-zip';
+import {
+  configureOnionProject,
+  downloadProject,
+  extractProject,
+  verifyProjectStructure,
+} from './helpers/project-generation';
 
 const execAsync = promisify(exec);
 
@@ -160,6 +165,7 @@ class ProjectRunner {
 }
 
 test.describe('Project Generation and Execution for Supported Frameworks', () => {
+  let context: BrowserContext | undefined;
   let page: Page;
   let projectName: string;
   let tempDir: string;
@@ -168,7 +174,7 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
   test.setTimeout(600000); // 10 minutes
 
   test.beforeEach(async ({ browser }) => {
-    const context = await browser.newContext({
+    context = await browser.newContext({
       acceptDownloads: true,
     });
 
@@ -182,17 +188,23 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
     await page.goto('http://localhost:4200/onion-initializr/home');
   });
 
+  test.afterEach(async () => {
+    await context?.close();
+    if (tempDir && fs.existsSync(tempDir)) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   test('should handle Lit project generation and execution', async () => {
     let serverProcess: ChildProcess | undefined;
 
     try {
-      // Configure Lit-specific project
-      await selectLitProject(page);
+      await configureOnionProject(page, projectName, 'Lit');
 
-      const downloadPath = await downloadProject(page);
-      const extractPath = extractProject(downloadPath);
+      const downloadPath = await downloadProject(page, tempDir);
+      const extractPath = extractProject(downloadPath, tempDir);
 
-      verifyLitProject(extractPath);
+      verifyProjectStructure(extractPath, 'Lit');
       await installDependencies(extractPath);
       serverProcess = await startAndVerifyReactOrLitProject(extractPath);
     } finally {
@@ -206,13 +218,12 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
     let serverProcess: ChildProcess | undefined;
 
     try {
-      // Configure React-specific project
-      await selectReactProject(page);
+      await configureOnionProject(page, projectName, 'React');
 
-      const downloadPath = await downloadProject(page);
-      const extractPath = extractProject(downloadPath);
+      const downloadPath = await downloadProject(page, tempDir);
+      const extractPath = extractProject(downloadPath, tempDir);
 
-      verifyReactProjectStructure(extractPath);
+      verifyProjectStructure(extractPath, 'React');
       await installDependencies(extractPath);
       serverProcess = await startAndVerifyReactOrLitProject(extractPath);
     } finally {
@@ -226,13 +237,12 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
     let serverProcess: ChildProcess | undefined;
 
     try {
-      // Configure Angular-specific project
-      await selectAngularProject(page);
+      await configureOnionProject(page, projectName, 'Angular');
 
-      const downloadPath = await downloadProject(page);
-      const extractPath = extractProject(downloadPath);
+      const downloadPath = await downloadProject(page, tempDir);
+      const extractPath = extractProject(downloadPath, tempDir);
 
-      verifyAngularProjectStructure(extractPath);
+      verifyProjectStructure(extractPath, 'Angular');
       await installDependencies(extractPath);
       serverProcess = await startAndVerifyAngularProject(extractPath);
     } finally {
@@ -246,13 +256,12 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
     let serverProcess: ChildProcess | undefined;
 
     try {
-      // Configure Vue-specific project
-      await selectVueProject(page);
+      await configureOnionProject(page, projectName, 'Vue');
 
-      const downloadPath = await downloadProject(page);
-      const extractPath = extractProject(downloadPath);
+      const downloadPath = await downloadProject(page, tempDir);
+      const extractPath = extractProject(downloadPath, tempDir);
 
-      verifyVueProjectStructure(extractPath);
+      verifyProjectStructure(extractPath, 'Vue');
       await installDependencies(extractPath);
       serverProcess = await startAndVerifyVueProject(extractPath);
     } finally {
@@ -263,331 +272,13 @@ test.describe('Project Generation and Execution for Supported Frameworks', () =>
   });
 
   test('should generate a Vanilla project', async () => {
-    await selectVanillaProject(page);
+    await configureOnionProject(page, projectName, 'Vanilla');
 
-    const downloadPath = await downloadProject(page);
-    const extractPath = extractProject(downloadPath);
+    const downloadPath = await downloadProject(page, tempDir);
+    const extractPath = extractProject(downloadPath, tempDir);
 
-    verifyVanillaProjectStructure(extractPath);
+    verifyProjectStructure(extractPath, 'Vanilla');
   });
-
-  async function configureOnionProject(page: Page) {
-    // Navigate to the generator page
-    await page.getByRole('button', { name: 'Try Online Now' }).first().click();
-    await page.getByRole('button', { name: 'Skip Tutorial' }).click();
-
-    // Set project name using the actual input selector
-    await page.fill(
-      'input.text-input[placeholder="Enter Project name"]',
-      projectName
-    );
-
-    // Add an entity
-    await page.getByRole('textbox', { name: 'Entity' }).click();
-    await page.getByRole('textbox', { name: 'Entity' }).fill('Supplier');
-    await page.getByRole('button', { name: 'Add Entity' }).click();
-
-    // Add a domain service
-    await page
-      .getByRole('textbox', { name: 'Domain Service' })
-      .fill('Procurement');
-    await page.getByRole('textbox', { name: 'Domain Service' }).click();
-    await page
-      .getByRole('textbox', { name: 'Domain Service' })
-      .fill('ProcurementService');
-    await page.getByRole('button', { name: 'Add Domain Service' }).click();
-
-    // Add an application service
-    await page.getByRole('textbox', { name: 'Application Service' }).click();
-    await page
-      .getByRole('textbox', { name: 'Application Service' })
-      .fill('SupplierAppService');
-    await page.getByRole('button', { name: 'Add Application Service' }).click();
-
-    // Wait for configuration to be processed
-    await page.waitForTimeout(1000);
-  }
-
-  async function selectReactProject(page: Page) {
-    await configureOnionProject(page);
-    // React framework is selected by default, so no additional action is needed here
-  }
-
-  async function selectAngularProject(page: Page) {
-    await configureOnionProject(page);
-
-    // Select Angular framework
-    const angularButton = page
-      .locator('button.framework-btn:has(span:text("angular"))')
-      .first();
-    await expect(angularButton).toBeVisible({ timeout: 10000 });
-    await angularButton.click();
-    await page.waitForTimeout(1000);
-  }
-
-  async function selectVueProject(page: Page) {
-    await configureOnionProject(page);
-
-    // Select Vue framework
-    const vueButton = page
-      .locator('button.framework-btn:has(span:text("vue"))')
-      .first();
-    await expect(vueButton).toBeVisible({ timeout: 10000 });
-    await vueButton.click();
-    await page.waitForTimeout(1000);
-  }
-
-  async function selectLitProject(page: Page) {
-    await configureOnionProject(page);
-
-    // Select Lit framework
-    const litButton = page
-      .locator('button.framework-btn:has(span:text("lit"))')
-      .first();
-    await litButton.click();
-    await page.waitForTimeout(1000);
-  }
-
-  async function selectVanillaProject(page: Page) {
-    await configureOnionProject(page);
-
-    // Select Vanilla framework
-    const vanillaButton = page
-      .locator('button.framework-btn:has(span:text("vanilla"))')
-      .first();
-    await expect(vanillaButton).toBeVisible({ timeout: 10000 });
-    await vanillaButton.click();
-    await page.waitForTimeout(1000);
-  }
-
-  async function downloadProject(page: Page): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const downloadTimeout = setTimeout(() => {
-        reject(new Error('Download timeout after 300 seconds'));
-      }, 300000);
-
-      page.on('download', async download => {
-        try {
-          clearTimeout(downloadTimeout);
-          const downloadPath = path.join(
-            tempDir,
-            await download.suggestedFilename()
-          );
-          await download.saveAs(downloadPath);
-
-          // Verify download was successful
-          expect(fs.existsSync(downloadPath)).toBeTruthy();
-          expect(fs.statSync(downloadPath).size).toBeGreaterThan(0);
-
-          resolve(downloadPath);
-        } catch (error) {
-          clearTimeout(downloadTimeout);
-          reject(error);
-        }
-      });
-
-      // Trigger download
-      (async () => {
-        try {
-          await page.click('#generate');
-        } catch (error) {
-          clearTimeout(downloadTimeout);
-          reject(error);
-        }
-      })();
-    });
-  }
-
-  function extractProject(zipPath: string): string {
-    const extractDir = path.join(tempDir, 'extracted');
-
-    // Create extraction directory
-    fs.mkdirSync(extractDir, { recursive: true });
-
-    // Extract using adm-zip
-    const zip = new AdmZip(zipPath);
-    zip.extractAllTo(extractDir, true);
-
-    // Find the actual project directory (it might be nested)
-    const extractedContents = fs.readdirSync(extractDir);
-    expect(extractedContents.length).toBeGreaterThan(0);
-
-    // Debug: Show what was extracted
-    console.log('📦 Extracted contents:', extractedContents);
-
-    // Check if package.json exists in the extract directory itself (files extracted directly)
-    if (fs.existsSync(path.join(extractDir, 'package.json'))) {
-      console.log('📁 Project files extracted directly to:', extractDir);
-      return extractDir;
-    }
-
-    // Otherwise, look for a project subdirectory
-    for (const item of extractedContents) {
-      const itemPath = path.join(extractDir, item);
-      if (fs.statSync(itemPath).isDirectory()) {
-        // Check if this directory contains package.json
-        if (fs.existsSync(path.join(itemPath, 'package.json'))) {
-          console.log('📁 Found project directory:', item);
-          return itemPath;
-        }
-      }
-    }
-
-    throw new Error(
-      'Could not find project directory with package.json in extracted contents'
-    );
-  }
-
-  function verifyProjectStructure(
-    projectPath: string,
-    requireRunnableScript = true
-  ) {
-    // Debug: Log what actually exists in the project
-    console.log('📁 Project path:', projectPath);
-    console.log('📁 Contents:', fs.readdirSync(projectPath));
-
-    if (fs.existsSync(path.join(projectPath, 'src'))) {
-      console.log(
-        '📁 src contents:',
-        fs.readdirSync(path.join(projectPath, 'src'))
-      );
-    }
-
-    // Verify basic onion architecture structure
-    const expectedDirs = [
-      'src',
-      'src/Domain',
-      'src/Application',
-      'src/Infrastructure',
-    ];
-
-    for (const dir of expectedDirs) {
-      const dirPath = path.join(projectPath, dir);
-      console.log(
-        `🔍 Checking directory: ${dirPath} - exists: ${fs.existsSync(dirPath)}`
-      );
-      expect(fs.existsSync(dirPath)).toBeTruthy();
-      expect(fs.statSync(dirPath).isDirectory()).toBeTruthy();
-    }
-
-    // Verify package.json exists
-    const packageJsonPath = path.join(projectPath, 'package.json');
-    expect(fs.existsSync(packageJsonPath)).toBeTruthy();
-
-    // Verify package.json has required scripts or just a scripts section
-    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
-    expect(packageJson.scripts).toBeDefined();
-
-    if (requireRunnableScript) {
-      expect(
-        packageJson.scripts.dev || packageJson.scripts.start
-      ).toBeDefined();
-    }
-  }
-
-  async function verifyReactProjectStructure(projectPath: string) {
-    await verifyProjectStructure(projectPath);
-
-    // Verify React-specific files
-    const reactFiles = ['src/main.tsx', 'src/App.tsx', 'vite.config.ts'];
-
-    for (const file of reactFiles) {
-      const filePath = path.join(projectPath, file);
-      if (fs.existsSync(filePath)) {
-        expect(fs.statSync(filePath).isFile()).toBeTruthy();
-      }
-    }
-  }
-
-  function verifyLitProject(projectPath: string) {
-    verifyProjectStructure(projectPath);
-
-    const packageJsonPath = path.join(projectPath, 'package.json');
-    const appPath = path.join(
-      projectPath,
-      'src/infrastructure/presentation/App.ts'
-    );
-
-    expect(fs.existsSync(packageJsonPath)).toBe(true);
-    expect(fs.existsSync(appPath)).toBe(true);
-    expect(fs.statSync(appPath).isFile()).toBe(true);
-
-    // Verify that the App.ts file contains the expected Lit imports
-    const appSource = fs.readFileSync(appPath, 'utf8');
-    expect(appSource).toMatch(
-      /import\s*\{\s*LitElement\s*,\s*html\s*,\s*css\s*,\s*unsafeCSS\s*\}\s*from\s*['"]lit['"]\s*;/
-    );
-
-    const packageJson = JSON.parse(
-      fs.readFileSync(packageJsonPath, 'utf8')
-    ) as {
-      dependencies?: Record<string, string>;
-      devDependencies?: Record<string, string>;
-    };
-
-    // Verify that the package.json has the 'lit' dependency
-    expect({
-      ...packageJson.dependencies,
-      ...packageJson.devDependencies,
-    }).toHaveProperty('lit');
-  }
-
-  function verifyAngularProjectStructure(projectPath: string) {
-    verifyProjectStructure(projectPath);
-
-    // Verify Angular-specific files
-    const angularFiles = ['src/main.ts', 'src/app', 'angular.json'];
-
-    for (const file of angularFiles) {
-      const filePath = path.join(projectPath, file);
-      if (fs.existsSync(filePath)) {
-        const stat = fs.statSync(filePath);
-        expect(stat.isFile() || stat.isDirectory()).toBeTruthy();
-      }
-    }
-  }
-
-  function verifyVueProjectStructure(projectPath: string) {
-    verifyProjectStructure(projectPath);
-
-    // Verify Vue-specific files
-    const vueFiles = [
-      'src/main.ts',
-      'src/assets/vue.svg',
-      'src/infrastructure/presentation/App.vue',
-      'vite.config.ts',
-    ];
-
-    for (const file of vueFiles) {
-      const filePath = path.join(projectPath, file);
-      expect(fs.existsSync(filePath)).toBeTruthy();
-      expect(fs.statSync(filePath).isFile()).toBeTruthy();
-    }
-
-    const packageJson = JSON.parse(
-      fs.readFileSync(path.join(projectPath, 'package.json'), 'utf-8')
-    ) as { dependencies?: Record<string, string> };
-    expect(packageJson.dependencies).toHaveProperty('vue');
-  }
-
-  function verifyVanillaProjectStructure(projectPath: string) {
-    verifyProjectStructure(projectPath, false);
-
-    const packageJson = JSON.parse(
-      fs.readFileSync(path.join(projectPath, 'package.json'), 'utf-8')
-    ) as {
-      dependencies?: Record<string, string>;
-      devDependencies?: Record<string, string>;
-    };
-    const allDependencies = {
-      ...packageJson.dependencies,
-      ...packageJson.devDependencies,
-    };
-    expect(allDependencies).not.toHaveProperty('react');
-    expect(allDependencies).not.toHaveProperty('vue');
-    expect(allDependencies).not.toHaveProperty('@angular/core');
-    expect(allDependencies).not.toHaveProperty('lit');
-  }
 
   async function installDependencies(projectPath: string) {
     console.log(`Installing dependencies in ${projectPath}`);
