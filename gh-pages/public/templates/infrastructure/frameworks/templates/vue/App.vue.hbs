@@ -17,15 +17,26 @@
 <script lang='ts' setup>
   import { ref } from 'vue';
   {{#if firstAppService}}
-    import container from '../configuration/awilix.config'; import {
-    {{firstAppService}}
-    } from '../../application/services/{{firstAppService}}'; const message =
-    ref("Click to run use case"); const loading = ref(false); const
-    runExampleUseCase = async () => { loading.value = true; try { const service
-    = container.resolve<{{{firstAppService}}}>("{{{camel firstAppService}}}");
-    await service.runExampleUseCase(); message.value = "{{firstAppService}}: use
-    case executed ✅"; } catch (err) { message.value = "❌ Error: " + (err as
-    Error).message; } finally { loading.value = false; } };
+    import container from '../configuration/awilix.config';
+    import { {{firstAppService}} } from '../../application/services/{{firstAppService}}';
+
+    const message = ref('Click to run use case');
+    const loading = ref(false);
+
+    const runExampleUseCase = async () => {
+      loading.value = true;
+      try {
+        const service = container.resolve<{{{firstAppService}}}>(
+          '{{{camel firstAppService}}}'
+        );
+        await service.runExampleUseCase();
+        message.value = '{{firstAppService}}: use case executed ✅';
+      } catch (err) {
+        message.value = '❌ Error: ' + (err as Error).message;
+      } finally {
+        loading.value = false;
+      }
+    };
   {{/if}}
 </script>
 
