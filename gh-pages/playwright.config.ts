@@ -14,18 +14,26 @@ export default defineConfig({
   },
 
   projects: [
+    // Keep the install-and-run integration tests on Chromium.
     {
       name: 'chromium',
+      testMatch: [
+        '**/full-project-workflow.spec.ts',
+        '**/react-shadcn-workflow.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'] },
     },
-    // {
-    //   name: 'firefox',
-    //   use: { ...devices['Desktop Firefox'] },
-    // },
-    // {
-    //   name: 'webkit',
-    //   use: { ...devices['Desktop Safari'] },
-    // },
+    // Firefox and WebKit only run the lightweight generation smoke tests
+    {
+      name: 'firefox',
+      testMatch: '**/project-generation-smoke.spec.ts',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testMatch: '**/project-generation-smoke.spec.ts',
+      use: { ...devices['Desktop Safari'] },
+    },
   ],
 
   webServer: {

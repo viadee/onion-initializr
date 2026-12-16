@@ -29,11 +29,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: pnpm --dir gh-pages exec playwright install --with-deps chromium
+        run: pnpm --dir gh-pages exec playwright install --with-deps chromium firefox webkit
 
-      - name: Run selected Playwright workflow tests
+      - name: Run Playwright workflow and generation smoke tests
         working-directory: gh-pages
-        run: pnpm exec playwright test tests/e2e/full-project-workflow.spec.ts tests/e2e/react-shadcn-workflow.spec.ts --project=chromium
+        run: pnpm exec playwright test tests/e2e/full-project-workflow.spec.ts tests/e2e/react-shadcn-workflow.spec.ts tests/e2e/project-generation-smoke.spec.ts
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
